@@ -241,12 +241,13 @@ async function ping(hook,msg,onceKey){hook=(hook||'').trim();if(!HOOKRE.test(hoo
  catch(e){if(k)ls(k,null);if(CAN)toast('Envoi Discord impossible (bloqué dans la version Claude)',5000)}}
 async function compte(mode,key){try{const r=await fetch('https://abacus.jasoncameron.dev/'+mode+'/novalis-rp-site-4k7q/'+key);if(mode==='get'&&r.status===404)return 0;if(!r.ok)return null;const v=(await r.json()).value;return typeof v==='number'?v:null}catch(e){return null}}
 async function visite(test){const d=new Date(),tz={timeZone:'Europe/Brussels'},iso=d.toLocaleDateString('en-CA',tz),day=d.toLocaleDateString('fr-FR',tz);
- if(!test){if(ls('nv:jour')===iso)return;ls('nv:jour',iso)}
+ let fois=0;if(!test){const[j,c]=String(ls('nv:jour')||'').split('|');fois=j===iso?(+c||1):0;if(fois>=10)return;fois++;ls('nv:jour',iso+'|'+fois)}
+ const premier=!test&&fois===1;
  const neuf=!test&&!ls('nv:deja');
- const[jour,visites,total]=await Promise.all([compte(test?'get':'hit','j-'+iso),compte(test?'get':'hit','visites'),compte(neuf?'hit':'get','uniques')]);
+ const[jour,visites,total]=await Promise.all([compte(premier?'hit':'get','j-'+iso),compte(premier?'hit':'get','visites'),compte(neuf?'hit':'get','uniques')]);
  if(neuf&&total!==null)ls('nv:deja','1');
  const n=Math.max(1,Math.round((Date.parse(iso)-Date.parse('2026-12-26'))/864e5)+1),f=v=>v===null?'indisponible':String(v),moy=visites===null?'indisponible':(visites/n).toLocaleString('fr-FR',{maximumFractionDigits:1});
- const msg=(S.entMsg||'📊 Visite du {date} à {heure}\n👥 Utilisateurs aujourd’hui : {jour}\n🌍 Utilisateurs depuis la création : {total}\n📈 Moyenne par jour : {moyenne}').replace(/\{jour\}/g,f(jour)).replace(/\{total\}/g,f(total)).replace(/\{visites\}/g,f(visites)).replace(/\{moyenne\}/g,moy);
+ const msg=(S.entMsg||'📊 Visite du {date} à {heure}\n{deja}\n👥 Utilisateurs aujourd’hui : {jour}\n🌍 Utilisateurs depuis la création : {total}\n📈 Moyenne par jour : {moyenne}').replace(/\{deja\}/g,fois>1?'🔁 Déjà venu aujourd’hui : oui (visite n°'+fois+')':'🆕 Déjà venu aujourd’hui : non (1re visite)').replace(/\{jour\}/g,f(jour)).replace(/\{total\}/g,f(total)).replace(/\{visites\}/g,f(visites)).replace(/\{moyenne\}/g,moy);
  await ping(S.entHook,(test?'🧪 TEST (non compté)\n':'')+msg,null)}
 function entry(test){const old=$('#entry');if(old)old.remove();if(!test&&(!S.entOn||CAN||S.paused))return;
  const o=el('div');o.id='entry';o.style.cssText='position:fixed;inset:0;z-index:90;background:var(--bg);color:var(--text);display:grid;place-content:center;justify-items:center;text-align:center;padding:24px';
@@ -1026,7 +1027,7 @@ function settings(){panel('Réglages du site',p=>{
  field(p,S,'nfPos','Position','sel',[['top','En haut'],['bottom','En bas']]);field(p,S,'nfAn','Animation','sel',[['sl','Glisse'],['fi','Fondu'],['zi','Zoom'],['bi','Rebond']]);
  field(p,S,'nfDl','Délai après la fin du chargement (secondes)','num');field(p,S,'nfAu','Se ferme seule après (secondes, 0 = reste)','num');field(p,S,'nfOnce','Ne plus l’afficher après fermeture (par visiteur)','check');field(p,S,'nfBg','Couleur de fond','color');field(p,S,'nfFg','Couleur du texte','color');
  const pn=el('button','Aperçu de la notification');pn.className='ab g';pn.style.marginTop='12px';pn.onclick=()=>{$('#panel').hidden=true;showNotif(true)};p.append(pn);
- p.append(el('h4','🚪 Écran d’entrée (compteur de visites)'));field(p,S,'entOn','Afficher un bouton à cliquer pour accéder au site','check');field(p,S,'entT','Titre');field(p,S,'entB','Texte du bouton');field(p,S,'entHook','Webhook Discord (visible dans le code : salon réservé)');field(p,S,'entMsg','Message ({date} {heure} {jour} {total} {visites} {moyenne} ; vide = message par défaut)','area');
+ p.append(el('h4','🚪 Écran d’entrée (compteur de visites)'));field(p,S,'entOn','Afficher un bouton à cliquer pour accéder au site','check');field(p,S,'entT','Titre');field(p,S,'entB','Texte du bouton');field(p,S,'entHook','Webhook Discord (visible dans le code : salon réservé)');field(p,S,'entMsg','Message ({date} {heure} {jour} {total} {visites} {moyenne} {deja} ; vide = message par défaut)','area');
  const pe=el('button','Aperçu et test d’envoi');pe.className='ab g';pe.style.marginTop='10px';pe.onclick=()=>{$('#panel').hidden=true;entry(true)};p.append(pe);
  p.append(el('h4','Écran de chargement'));field(p,S.loader,'on','Activer','check');field(p,S.loader,'text','Texte');field(p,S.loader,'ms','Durée (ms)','num');field(p,S.loader,'bg','Couleur de fond du chargement','color');field(p,S.loader,'bg2','Dégradé : 2e couleur','color');field(p,S.loader,'ga','Angle du dégradé (°)','range',[0,360,15,135]);field(p,S.loader,'img','Image de fond : lien ou fichier','file','image/*');field(p,S.loader,'fg','Couleur du texte du chargement','color');field(p,S.loader,'sp','Couleur du cercle','color');
  const pv=el('button','Aperçu');pv.className='ab g';pv.style.marginTop='10px';pv.onclick=()=>{p.parentElement.hidden=true;runLoader(true)};p.append(pv);
