@@ -169,6 +169,12 @@ html,body{max-width:100%;overflow-x:hidden}
 html{-webkit-text-size-adjust:100%}
 .in{overflow-wrap:anywhere}.in img,.in video,.in iframe,.in canvas,.in svg{max-width:100%}
 nav b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calm .in,.calm .in *{animation:none!important}
+.calm .in.ein{opacity:1!important}.calm .in.an-rv{clip-path:none!important}
+.whk label{display:block;margin:10px 0 4px;font-weight:600;text-align:left}
+.whk .ck{display:flex;gap:8px;align-items:center;text-align:left;margin-top:10px}.whk input[type=checkbox]{width:auto}
+.whk .hp{position:absolute!important;left:-9999px;opacity:0;height:0;width:0;padding:0;border:0}
+.whk .st{margin:10px 0 0;font-weight:600}.whk .ab{margin-top:12px}
 </style>
 </head>
 <body>
@@ -186,9 +192,10 @@ const $=s=>document.querySelector(s),K='novalis-site';
 const seed=JSON.parse($('#seed').textContent);
 let CAN=false,ART=null;
 const clone=o=>JSON.parse(JSON.stringify(o)),uid=()=>Math.random().toString(36).slice(2,8);
-let S,edit=false,cur=0;
+let S,edit=false,cur=0,DRAFT=false;
 S=clone(seed);
-let TM=[],lastCur=0,REC=null;
+try{const d=JSON.parse(localStorage.getItem(K));if(d&&d.pages&&d.v===seed.v){if(S.pks)d.pks=S.pks;if(JSON.stringify(d)!==JSON.stringify(S)){S=d;DRAFT=true}}}catch(e){}
+let TM=[],lastCur=0,REC=null,PREV=false;
 const EIN=['fi','su','sd','sl','sr','zi','zo','fl','ro','bl','bi','dr','sk','rv'];
 let OBS=null;try{OBS=new IntersectionObserver(es=>es.forEach(en=>{const n=en.target;if(en.isIntersecting){if(n._go)n._go();if(!n._rep)OBS.unobserve(n)}else if(n._rep)n.classList.remove('go')}),{threshold:.12})}catch(e){}
 const TL={hero:'Bannière',section:'Section',heading:'Titre',text:'Texte',button:'Bouton',link:'Lien',card:'Carte',image:'Image',video:'Vidéo',audio:'Audio / musique',shape:'Forme',count:'Compte à rebours',search:'Barre de recherche',don:'Don / soutien',suggest:'Suggestions (envoi par mail)',roblox:'Joueurs Roblox',chart:'Graphique',progress:'Barre de progression',embed:'Intégration (iframe)',clock:'Heure d’un pays',share:'Bouton partager',refresh:'Bouton actualiser',gobo:'Plan de scène vu de dessus',spots:'Spots de face (pilotables)'};
@@ -201,15 +208,18 @@ const AN=[['','Aucune'],['fi','Entrée : fondu'],['su','Entrée : monte'],['sd',
 const SHO=[['square','Carré / rectangle'],['round','Carré arrondi'],['circle','Cercle'],['triangle','Triangle'],['diamond','Losange'],['star','Étoile'],['hexagon','Hexagone']];
 const SHP={triangle:'polygon(50% 0,0 100%,100% 100%)',diamond:'polygon(50% 0,100% 50%,50% 100%,0 50%)',star:'polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)',hexagon:'polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)'};
 const U='Lien (https://… ou page:Nom)';
-const F={hero:[['title','Titre'],['sub','Sous-titre','area'],['btn','Texte du bouton'],['url','Lien du bouton (https://… ou page:Nom)']],section:[['title','Titre'],['text','Texte','area'],['btn','Texte du bouton'],['url','Lien du bouton (https://… ou page:Nom)']],heading:[['text','Titre']],text:[['text','Texte','area']],button:[['text','Texte du bouton'],['url','Lien du bouton (https://… ou page:Nom)']],link:[['text','Texte du lien'],['url',U]],card:[['title','Titre'],['text','Texte','area']],image:[['src','Image (PNG transparent accepté) : lien ou fichier','file','image/*'],['alt','Description']],video:[['src','Vidéo : lien ou fichier','file','video/*']],audio:[['label','Titre'],['src','Audio : lien ou fichier','file','audio/*']],shape:[['kind','Forme','sel',SHO],['color','Couleur','color'],['sw','Largeur (px)','num'],['sh','Hauteur (px)','num']],count:[['label','Texte au-dessus'],['date','Date et heure cible','date'],['words','Écrire en lettres (2 jours, 3 heures…)','check'],['bar','Afficher une barre de progression','check'],['start','Début de la barre (date, optionnel)','date'],['bdur','Ou durée de la barre en heures avant la fin (défaut 24)','num'],['barc','Couleur de la barre','color'],['trkc','Couleur du fond de la barre','color'],['cdc','Couleur du compte à rebours','color'],['endk','Que faire à la fin ?','sel',[['text','Afficher un texte'],['image','Afficher une image'],['video','Lancer une vidéo'],['audio','Jouer un son'],['button','Afficher un bouton avec lien'],['redirect','Rediriger vers un lien / une page (forcé)']]],['end','Texte (ou texte du bouton)'],['endsrc','Image / vidéo / son : lien ou fichier','file','image/*,video/*,audio/*'],['endurl','Lien (https://… ou page:Nom)']],search:[['ph','Texte d’aide'],['btn','Texte du bouton'],['url','Moteur : https://…?q={q} (vide = recherche dans le site)']],don:[['title','Titre'],['text','Texte','area'],['btn','Texte du bouton'],['url','Lien de don : PayPal.me, Ko-fi, Tipeee… ({amount} possible)'],['amounts','Montants proposés en € (ex : 5,10,20)'],['free','Champ « autre montant »','check'],['thr','Confirmation pour les dons de plus de (€)','num'],['code','Code à écrire (ex : 123abc)']],suggest:[['title','Titre'],['questions','Questions (une par ligne)','area'],['to','Votre adresse e-mail (reçoit les suggestions)'],['subject','Objet du mail'],['btn','Texte du bouton'],['endpoint','Envoi automatique (hébergement perso) : URL Formspree / Web3Forms']],roblox:[['label','Texte'],['num','Nombre de joueurs (à saisir)','num'],['uid','ID d’univers Roblox (live, hébergement perso)']],chart:[['title','Titre'],['data','Données (une ligne par jour : Nom:valeur)','area'],['kind','Type','sel',[['bar','Barres'],['line','Courbe']]],['color','Couleur','color']],progress:[['label','Texte'],['val','Valeur actuelle','num'],['max','Objectif','num'],['unit','Unité (€, %, joueurs…)'],['color','Couleur','color']],embed:[['url','Lien à intégrer (https://…)'],['h','Hauteur (px)','num']],clock:[['tz','Pays / ville','sel',TZO],['tzc','Autre fuseau (optionnel, ex : Asia/Qatar)'],['label','Nom affiché (optionnel)'],['sec','Afficher les secondes','check'],['h12','Format 12 h (AM/PM)','check'],['dt','Afficher la date','check']],share:[['text','Texte du bouton']],refresh:[['text','Texte du bouton']],spots:[['title','Titre'],['bgc','Couleur de fond de la scène','color'],['chain','Enchaîner tous les programmes (préréglés + enregistrés)','check'],['spd','Vitesse de lecture','range',[.25,3,.25,1]],['plan','Programme horaire (une ligne : 21h00 | Ouverture)','area']],gobo:[['title','Titre'],['bgc','Couleur de la scène','color'],['play','Lecture automatique','check'],['plan','Programme (une ligne par événement : 21h00 | Ouverture)','area']]};
+const F={hero:[['title','Titre'],['sub','Sous-titre','area'],['btn','Texte du bouton'],['url','Lien du bouton (https://… ou page:Nom)']],section:[['title','Titre'],['text','Texte','area'],['btn','Texte du bouton'],['url','Lien du bouton (https://… ou page:Nom)']],heading:[['text','Titre']],text:[['text','Texte','area']],button:[['text','Texte du bouton'],['url','Lien du bouton (https://… ou page:Nom)'],['hook','Webhook Discord : message envoyé au clic (optionnel, visible dans le code)'],['hmsg','Message envoyé ({date} et {heure} possibles)','area'],['honce','Une seule fois par jour et par visiteur','check']],link:[['text','Texte du lien'],['url',U]],card:[['title','Titre'],['text','Texte','area']],image:[['src','Image (PNG transparent accepté) : lien ou fichier','file','image/*'],['alt','Description']],video:[['src','Vidéo : lien ou fichier','file','video/*']],audio:[['label','Titre'],['src','Audio : lien ou fichier','file','audio/*']],shape:[['kind','Forme','sel',SHO],['color','Couleur','color'],['sw','Largeur (px)','num'],['sh','Hauteur (px)','num']],count:[['label','Texte au-dessus'],['date','Date et heure cible','date'],['words','Écrire en lettres (2 jours, 3 heures…)','check'],['bar','Afficher une barre de progression','check'],['start','Début de la barre (date, optionnel)','date'],['bdur','Ou durée de la barre en heures avant la fin (défaut 24)','num'],['barc','Couleur de la barre','color'],['trkc','Couleur du fond de la barre','color'],['cdc','Couleur du compte à rebours','color'],['endk','Que faire à la fin ?','sel',[['text','Afficher un texte'],['image','Afficher une image'],['video','Lancer une vidéo'],['audio','Jouer un son'],['button','Afficher un bouton avec lien'],['redirect','Rediriger vers un lien / une page (forcé)']]],['end','Texte (ou texte du bouton)'],['endsrc','Image / vidéo / son : lien ou fichier','file','image/*,video/*,audio/*'],['endurl','Lien (https://… ou page:Nom)']],search:[['ph','Texte d’aide'],['btn','Texte du bouton'],['url','Moteur : https://…?q={q} (vide = recherche dans le site)']],don:[['title','Titre'],['text','Texte','area'],['btn','Texte du bouton'],['url','Lien de don : PayPal.me, Ko-fi, Tipeee… ({amount} possible)'],['amounts','Montants proposés en € (ex : 5,10,20)'],['free','Champ « autre montant »','check'],['thr','Confirmation pour les dons de plus de (€)','num'],['code','Code à écrire (ex : 123abc)']],suggest:[['title','Titre'],['questions','Questions (une par ligne)','area'],['to','Votre adresse e-mail (reçoit les suggestions)'],['subject','Objet du mail'],['btn','Texte du bouton'],['endpoint','Envoi automatique (hébergement perso) : URL Formspree / Web3Forms']],roblox:[['label','Texte'],['num','Nombre de joueurs (à saisir)','num'],['uid','ID d’univers Roblox (live, hébergement perso)']],chart:[['title','Titre'],['data','Données (une ligne par jour : Nom:valeur)','area'],['kind','Type','sel',[['bar','Barres'],['line','Courbe']]],['color','Couleur','color']],progress:[['label','Texte'],['val','Valeur actuelle','num'],['max','Objectif','num'],['unit','Unité (€, %, joueurs…)'],['color','Couleur','color']],embed:[['url','Lien à intégrer (https://…)'],['h','Hauteur (px)','num']],clock:[['tz','Pays / ville','sel',TZO],['tzc','Autre fuseau (optionnel, ex : Asia/Qatar)'],['label','Nom affiché (optionnel)'],['sec','Afficher les secondes','check'],['h12','Format 12 h (AM/PM)','check'],['dt','Afficher la date','check']],share:[['text','Texte du bouton']],refresh:[['text','Texte du bouton']],spots:[['title','Titre'],['bgc','Couleur de fond de la scène','color'],['chain','Enchaîner tous les programmes (préréglés + enregistrés)','check'],['spd','Vitesse de lecture','range',[.25,3,.25,1]],['plan','Programme horaire (une ligne : 21h00 | Ouverture)','area']],gobo:[['title','Titre'],['bgc','Couleur de la scène','color'],['play','Lecture automatique','check'],['plan','Programme (une ligne par événement : 21h00 | Ouverture)','area']]};
 TL.scrollbox='Case à texte défilant';NEW.scrollbox={title:'Titre de la case',text:'Écrivez ici votre texte. Faites défiler dans la case : la page ne bouge pas.\n\nVous pouvez écrire autant de lignes que vous voulez.',hh:200};
 F.scrollbox=[['title','Titre'],['text','Contenu (en mode édition, vous pouvez aussi écrire directement dans la case)','area'],['hh','Hauteur de la case (px)','range',[80,600,10,200]]];
 TL.discordform='Formulaire Discord';NEW.discordform={title:'Formulaire',btn:'Envoyer',webhook:'',questions:'Votre pseudo\nVotre message',desc:'**Pseudo :** {q1}\n**Message :** {q2}',etitle:'Nouveau formulaire',eurl:'',ecolor:'#5865f2',aname:'',aicon:'',aurl:'',footer:'',ficon:'',img:'',thumb:'',ts:false,fields:false,inl:false,uname:'',uavatar:'',ctext:'',photo:false,cd:60};
 F.discordform=[['title','Titre du formulaire (affiché sur le site)'],['btn','Texte du bouton d’envoi'],['webhook','Webhook URL (visible dans le code du site)'],['questions','Questions (une par ligne)','area'],['desc','Message / Description : {q1}, {q2}, {q3}… sont remplacés par les réponses','area'],['etitle','Titre de l’embed'],['eurl','Lien du titre de l’embed (URL, optionnel)'],['ecolor','Couleur de l’embed','color'],['aname','Auteur de l’embed : nom (optionnel)'],['aicon','Auteur : icône (URL)'],['aurl','Auteur : lien (URL)'],['footer','Footer'],['ficon','Footer : icône (URL)'],['img','Image fixe (URL) envoyée avec l’embed'],['thumb','Miniature en haut à droite (URL)'],['ts','Afficher la date et l’heure d’envoi dans l’embed','check'],['fields','Ajouter chaque réponse dans un champ séparé','check'],['inl','Champs côte à côte','check'],['uname','Nom affiché de l’expéditeur (optionnel)'],['uavatar','Avatar de l’expéditeur (URL, optionnel)'],['ctext','Texte au-dessus de l’embed (optionnel)'],['photo','Autoriser une photo par la personne','check'],['cd','Délai entre deux envois (secondes, 0 = aucun)','num']];
+TL.webhook='Formulaire → Discord (webhook)';
+NEW.webhook={title:'Candidature',intro:'Remplissez le formulaire : votre réponse arrive directement sur notre Discord.',hook:'',qs:'Pseudo Roblox*\nÂge | nombre\nService* | choix | Police, Pompiers, Secours\nPourquoi vous ? | long\nJ’accepte le règlement* | case',mode:'both',tpl:'📝 Nouvelle candidature de **{q1}** pour le service {q3}',rules:'q3=Police | 🚓 Candidature POLICE de **{q1}**\nq3=Pompiers | 🚒 Candidature POMPIERS de **{q1}**',un:'Site Novalis',color:'#d62828',ment:'',btn:'Envoyer',ok:'Merci ! Votre réponse a bien été envoyée ✅',cd:60};
+F.webhook=[['title','Titre du formulaire'],['intro','Texte d’introduction','area'],['hook','Adresse du webhook Discord (⚠️ visible dans le code du site : utilisez un salon réservé)'],['qs','Questions, une par ligne : Nom* | type | options (types : texte, long, nombre, email, choix, case ; * = obligatoire)','area'],['mode','Forme du message Discord','sel',[['both','Message personnalisé + récapitulatif'],['embed','Récapitulatif mis en forme seulement'],['text','Message personnalisé seulement']]],['tpl','Message personnalisé : utilisez {q1}, {q2}, {q3}… (numéro de la question)','area'],['rules','Règles selon les réponses, une par ligne : Question=Réponse | message | webhook (optionnel). Utilisez ~ pour « contient ».','area'],['un','Nom du bot affiché'],['color','Couleur du récapitulatif','color'],['ment','ID du rôle à mentionner (optionnel)'],['btn','Texte du bouton'],['ok','Message après envoi'],['cd','Délai entre deux envois (secondes)','num']];
 const CK=[['','Comme dans les réglages'],['pop','Pop (rebond)'],['rip','Onde'],['conf','Confettis'],['ring','Cercle'],['shk','Secousse'],['none','Aucune']];
 const TG={hero:'h1',section:'h2',heading:'h2',text:'p',card:'p',button:'a',link:'a'};
 const GA=[['alt','Écrivez plusieurs textes, un par ligne (ils remplacent le texte ci-dessus)','area'],['ai','Secondes entre deux textes','num'],['ae','Effet du changement','sel',[['fade','Fondu'],['slide','Glissement'],['type','Machine à écrire']]]];
-const G=[['dx','Position X (px)','num'],['dy','Position Y (px)','num'],['w','Largeur (%)','range',[10,100,5,100]],['bh','Hauteur fixe du bloc (px, 0 = auto)','num'],['fit','Image / vidéo dans le cadre','sel',[['contain','Entière'],['cover','Remplir (rogner)']]],['ha','Position du bloc quand il est plus étroit','sel',[['','Centré'],['l','À gauche'],['r','À droite']]],['rot','Rotation (°)','range',[-180,180,5,0]],['sc','Taille / zoom du bloc (%)','range',[10,300,5,100]],['op','Opacité (%)','range',[5,100,5,100]],['bg','Couleur de fond','color'],['bg2','Dégradé de fond : 2e couleur','color'],['ga','Angle du dégradé de fond (°)','range',[0,360,15,135]],['fg','Couleur du texte','color'],['mh','Hauteur minimale du bloc (px, 0 = auto)','num'],['ff','Police','sel',FO],['fs','Taille du texte (px, 0 = auto)','num'],['al','Alignement','sel',AL],['an','Animation','sel',AN],['rep','Rejouer à chaque passage (défilement)','check'],['ad','Durée de l’animation (secondes, 0 = auto)','num'],['adl','Délai avant l’animation (secondes)','num'],['show','Apparaît après (secondes)','num'],['hide','Disparaît après (secondes)','num'],['ck','Animation au clic de ce bouton / bloc','sel',CK],['lk','Rendre cliquable : '+U]];
+const G=[['dx','Position X (px)','num'],['dy','Position Y (px)','num'],['w','Largeur (%)','range',[10,100,5,100]],['bh','Hauteur fixe du bloc (px, 0 = auto)','num'],['fit','Image / vidéo dans le cadre','sel',[['contain','Entière'],['cover','Remplir (rogner)']]],['ha','Position du bloc quand il est plus étroit','sel',[['','Centré'],['l','À gauche'],['r','À droite']]],['rot','Rotation (°)','range',[-180,180,5,0]],['sc','Taille / zoom du bloc (%)','range',[10,300,5,100]],['op','Opacité (%)','range',[5,100,5,100]],['bg','Couleur de fond','color'],['bg2','Dégradé de fond : 2e couleur','color'],['ga','Angle du dégradé de fond (°)','range',[0,360,15,135]],['fg','Couleur du texte','color'],['mh','Hauteur minimale du bloc (px, 0 = auto)','num'],['ff','Police','sel',FO],['fs','Taille du texte (px, 0 = auto)','num'],['al','Alignement','sel',AL],['wr','Retour à la ligne du texte','sel',[['','Automatique (à la ligne si besoin)'],['nw','Jamais à la ligne (une seule ligne)'],['dots','Une seule ligne, avec … si trop long'],['keep','Garder exactement mes retours à la ligne'],['bal','Équilibrer les lignes']]],['an','Animation','sel',AN],['rep','Rejouer à chaque passage (défilement)','check'],['ad','Durée de l’animation (secondes, 0 = auto)','num'],['adl','Délai avant l’animation (secondes)','num'],['show','Apparaît après (secondes)','num'],['hide','Disparaît après (secondes)','num'],['ck','Animation au clic de ce bouton / bloc','sel',CK],['lk','Rendre cliquable : '+U]];
 const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
 const safeL=u=>/^(https?:|mailto:|#)/i.test(u||'')?u:'#';
 const safeM=u=>/^(https?:|data:(image|video|audio)\/)/i.test(u||'')?u:'';
@@ -222,14 +232,68 @@ function link(txt,url,cls){const a=el('a',txt);a.className=cls;const m=/^page:(.
  if(m){a.href='#';a.onclick=e=>{e.preventDefault();const i=S.pages.findIndex(p=>p.name===m[1].trim());if(i>=0){cur=i;render();scrollTo(0,0)}}}
  else{a.href=safeL(url);if(/^http/i.test(a.href))a.target='_blank';a.rel='noopener'}
  if(edit)a.onclick=e=>e.preventDefault();return a}
+const HOOKRE=/^https:\/\/(?:ptb\.|canary\.)?(?:discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/;
+async function ping(hook,msg,onceKey){hook=(hook||'').trim();if(!HOOKRE.test(hook)){if(CAN)toast('Webhook Discord invalide');return}
+ const d=new Date(),day=d.toLocaleDateString('fr-FR'),k=onceKey&&'hk:'+onceKey;
+ if(k){if(ls(k)===day)return;ls(k,day)}
+ const content=String(msg||'🔔 Nouveau clic le {date} à {heure}').replace(/\{date\}/g,day).replace(/\{heure\}/g,d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})).slice(0,1900);
+ try{const r=await fetch(hook,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({content,allowed_mentions:{parse:[]}})});if(!r.ok)throw 0}
+ catch(e){if(k)ls(k,null);if(CAN)toast('Envoi Discord impossible (bloqué dans la version Claude)',5000)}}
+function entry(test){const old=$('#entry');if(old)old.remove();if(!test&&(!S.entOn||CAN||S.paused))return;
+ const o=el('div');o.id='entry';o.style.cssText='position:fixed;inset:0;z-index:90;background:var(--bg);color:var(--text);display:grid;place-content:center;justify-items:center;text-align:center;padding:24px';
+ const b=el('button',S.entB||'Accéder au site');b.className='ab';
+ b.onclick=()=>{b.disabled=true;o.style.transition='opacity .9s ease';o.style.opacity=0;o.style.pointerEvents='none';setTimeout(()=>o.remove(),900);ping(S.entHook,S.entMsg||'👋 Nouvelle visite le {date} à {heure}',test?null:'entry')};
+ o.append(el('h1',S.entT||S.name),b);document.body.append(o)}
 function pos(e,b){const s=e.style,tr=[];if(b.dx||b.dy)tr.push('translate('+(b.dx||0)+'px,'+(b.dy||0)+'px)');if(b.rot)tr.push('rotate('+b.rot+'deg)');if(b.sc&&b.sc!==100)tr.push('scale('+b.sc/100+')');s.transform=tr.join(' ');s.opacity=b.op>0&&b.op<100?b.op/100:'';
  if(b.w&&b.w>100){s.width=b.w+'%';s.marginLeft=(-(b.w-100)/2)+'%';s.marginRight='0'}else if(b.w&&b.w<100){s.width=b.w+'%';s.marginLeft=b.ha==='l'?'0':'auto';s.marginRight=b.ha==='r'?'0':'auto'}else s.width=s.marginLeft=s.marginRight=''}
+function webhookForm(b,n){
+ const qs=(b.qs||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split('|').map(x=>x.trim());let lb=p[0],req=false;if(lb.endsWith('*')){req=true;lb=lb.slice(0,-1).trim()}return{label:lb,req,type:(p[1]||'texte').toLowerCase(),opts:(p[2]||'').split(',').map(x=>x.trim()).filter(Boolean)}});
+ n.classList.add('whk');if(b.title)n.append(el('h3',b.title));if(b.intro)n.append(el('p',b.intro));
+ const ctl=[];
+ qs.forEach(q=>{let c;const star=q.req?' *':'';
+  if(q.type==='case'){const w=el('div');w.className='ck';c=el('input');c.type='checkbox';w.append(c,el('span',q.label+star));n.append(w)}
+  else{n.append(el('label',q.label+star));
+   if(q.type==='long')c=el('textarea');else if(q.type==='choix'){c=el('select');c.append(new Option('— Choisir —',''));q.opts.forEach(o=>c.append(new Option(o,o)))}
+   else{c=el('input');c.type=q.type==='nombre'?'number':q.type==='email'?'email':'text'}
+   if(q.type!=='choix')c.maxLength=q.type==='long'?1000:200;n.append(c)}
+  ctl.push([q,c])});
+ const hp=el('input');hp.className='hp';hp.tabIndex=-1;hp.autocomplete='off';n.append(hp);
+ const st=el('p');st.className='st';const bt=el('button',b.btn||'Envoyer');bt.className='ab';n.append(bt,st);
+ const say=(m,ok)=>{st.textContent=m;st.style.color=ok?'#16a34a':'#d62828'};
+ const san=v=>String(v).replace(/@/g,'@\u200b').replace(/<([@#:])/g,'<\u200b$1').slice(0,1000);
+ const fill=(t,vals)=>String(t||'').replace(/\{([^}]+)\}/g,(m,k)=>{const x=/^q(\d+)$/i.exec(k.trim()),q=x&&qs[x[1]-1];return q?san(vals[q.label]):''});
+ const submit=async()=>{
+  if(hp.value){say(b.ok||'Merci !',true);return}
+  const vals={},miss=[];
+  for(const[q,c]of ctl){const v=q.type==='case'?(c.checked?'Oui':'Non'):String(c.value||'').trim();vals[q.label]=v;
+   if(q.req&&(q.type==='case'?!c.checked:!v))miss.push(q.label);
+   if(q.type==='email'&&v&&!/^\S+@\S+\.\S+$/.test(v)){say('Adresse e-mail invalide : '+q.label);return}}
+  if(miss.length){say('Merci de remplir : '+miss.join(', '));return}
+  const key='whk:'+(b.id||'x'),cd=Math.max(0,+b.cd||0);
+  try{const last=+localStorage.getItem(key)||0,left=Math.ceil((last+cd*1000-Date.now())/1000);if(cd&&left>0){say('Patientez '+left+' s avant de renvoyer.');return}}catch(e){}
+  let msg=fill(b.tpl,vals),hook=(b.hook||'').trim();
+  for(const line of String(b.rules||'').split('\n')){const p=line.split('|').map(x=>x.trim()),m=/^(.+?)\s*([=~])\s*(.+)$/.exec(p[0]||'');if(!m)continue;
+   const x=/^q(\d+)$/i.exec(m[1].trim()),cq=x&&qs[x[1]-1];const val=String(vals[cq?cq.label:m[1].trim()]??'').toLowerCase(),want=m[3].trim().toLowerCase();
+   if(m[2]==='='?val===want:val.includes(want)){if(p[1])msg=fill(p[1],vals);if(p[2])hook=p[2];break}}
+  if(!/^https:\/\/(?:ptb\.|canary\.)?(?:discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+/.test(hook)){say('Webhook Discord invalide ou non renseigné.');return}
+  const role=String(b.ment||'').replace(/\D/g,''),mode=b.mode||'both',hex=/^#[0-9a-f]{6}$/i.test(b.color||'')?b.color.slice(1):'d62828';
+  let content=((role?'<@&'+role+'> ':'')+(mode==='embed'?'':msg)).trim().slice(0,1900);
+  const embeds=mode==='text'?[]:[{title:(b.title||'Formulaire').slice(0,200),color:parseInt(hex,16),fields:qs.slice(0,24).map(q=>({name:q.label.slice(0,240),value:(san(vals[q.label])||'—'),inline:q.type!=='long'})),timestamp:new Date().toISOString(),footer:{text:String(S.name||'').slice(0,100)}}];
+  if(!content&&!embeds.length)content=qs.map(q=>'**'+q.label+'** : '+san(vals[q.label])).join('\n').slice(0,1900);
+  const ids=[...new Set([...content.matchAll(/<@&(\d+)>/g)].map(m=>m[1]))];
+  bt.disabled=true;say('Envoi…');
+  try{const r=await fetch(hook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:(b.un||S.name||'Site').slice(0,80),content,embeds,allowed_mentions:{parse:[],roles:ids}})});
+   if(r.ok||r.status===204){say(b.ok||'Merci ! Votre réponse a bien été envoyée ✅',true);ctl.forEach(([q,c])=>{if(q.type==='case')c.checked=false;else c.value=''});try{localStorage.setItem(key,String(Date.now()))}catch(e){}}
+   else say('Discord a refusé le message (code '+r.status+'). Vérifiez le webhook.')}
+  catch(e){say('Envoi impossible : réseau bloqué (version Claude) ou connexion coupée. Cela fonctionne sur votre site hébergé.')}
+  bt.disabled=false};
+ bt.onclick=submit;n._submit=submit;n._ctl=ctl;n._st=st}
 function view(b){const e=el('div');e.className='b';const n=el('div');n.className='in '+b.type;e.append(n);const ph=m=>{const d=el('div',m);d.className='ph';n.append(d)};
  switch(b.type){
  case'hero':case'section':n.append(el(b.type==='hero'?'h1':'h2',b.title),el('p',b.text||b.sub));if(b.btn)n.append(link(b.btn,b.url,'btn'));break;
  case'heading':n.append(el('h2',b.text));break;
  case'text':n.append(el('p',b.text));break;
- case'button':n.append(link(b.text,b.url,'btn'));break;
+ case'button':{const a=link(b.text,b.url,'btn');if(b.hook&&!edit){if(!/^(page:.|mailto:.|#|https?:\/\/.)/i.test(b.url||'')){a.removeAttribute('target');a.addEventListener('click',ev=>ev.preventDefault())}a.addEventListener('click',()=>ping(b.hook,b.hmsg,b.honce?b.id:null))}n.append(a);break}
  case'link':n.append(link(b.text,b.url,'lnk'));break;
  case'card':n.append(el('h3',b.title),el('p',b.text));break;
  case'image':if(safeM(b.src)){const i=el('img');i.src=safeM(b.src);i.alt=b.alt||'';n.append(i)}else ph('🖼 Aucune image — touchez ✎');break;
@@ -283,6 +347,7 @@ function view(b){const e=el('div');e.className='b';const n=el('div');n.className
   const tk=()=>{const nw=performance.now();if(run)acc+=nw-last;last=nw;goboDraw(cv,b,acc)};tk();TM.push(setInterval(tk,33));
   if(b.plan){const pl=el('div');pl.className='gbp';b.plan.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{const[a,...r]=l.split('|'),row=el('div');row.append(el('b',r.length?a.trim():'•'),el('span',(r.length?r.join('|'):a).trim()));pl.append(row)});n.append(pl)}
   break}
+ case'webhook':webhookForm(b,n);break;
  case'scrollbox':{n.append(el('h3',b.title||''));const bx=el('div');bx.className='sbx nodrag lc';bx.style.maxHeight=(b.hh||200)+'px';bx.textContent=b.text||'';
   if(edit){bx.contentEditable='true';bx.onblur=()=>{b.text=bx.innerText;save()}}n.append(bx);break}
  case'share':{const x=el('button',b.text||'Partager');x.className='btn';x.onclick=()=>{if(!edit)shareSite()};n.append(x);break}
@@ -369,19 +434,23 @@ function view(b){const e=el('div');e.className='b';const n=el('div');n.className
     if(!r.length)res.textContent='Aucun résultat';r.slice(0,8).forEach(([pi,tx])=>{const a=el('a',S.pages[pi].name+' — '+tx.slice(0,60));a.href='#';a.style.display='block';a.onclick=ev=>{ev.preventDefault();cur=pi;render();scrollTo(0,0)};res.append(a)})}};
   bt.onclick=go;i.onkeydown=ev=>{if(ev.key==='Enter')go()};f.append(i,bt);n.append(f,res)}}
  {const al=(b.alt||'').split('\n').map(x=>x.trim()).filter(Boolean),t=TG[b.type]?n.querySelector(TG[b.type]):null;
- if(al.length&&t){t.textContent=al[0];if(al.length>1){requestAnimationFrame(()=>{if(!t.isConnected)return;if(getComputedStyle(t).display==='inline')t.style.display='inline-block';const c0=t.textContent;let mh=0;al.forEach(x=>{t.textContent=x;mh=Math.max(mh,t.offsetHeight)});t.textContent=c0;if(mh)t.style.minHeight=mh+'px'})}if(al.length>1){let i=0;t.style.transition='opacity .4s,transform .4s';
-  const step=()=>{i=(i+1)%al.length;const tx=al[i],ef=b.ae||'fade';
-   if(ef==='type'){let k=0;t.textContent='';const id=setInterval(()=>{t.textContent=tx.slice(0,++k);if(k>=tx.length)clearInterval(id)},50);TM.push(id)}
-   else{t.style.opacity=0;if(ef==='slide')t.style.transform='translateY(10px)';setTimeout(()=>{t.textContent=tx;if(ef==='slide')t.style.transform='translateY(-10px)';void t.offsetWidth;t.style.opacity=1;t.style.transform=''},400)}};
-  TM.push(setInterval(step,Math.max(1,b.ai||3)*1000))}}}
+ if(al.length&&t){if(al.length===1)t.textContent=al[0];
+  else{t.textContent='';t._stk=true;t.style.display=t.tagName==='A'?'inline-grid':'grid';
+   const sp=al.map((tx,k)=>{const x=el('span'),a=el('span',tx),g=el('span','');x.style.cssText='grid-area:1/1;transition:opacity .4s,transform .4s;opacity:'+(k?0:1);x.append(a,g);return x});t.append(...sp);
+   if(!edit||PREV){let i=0;const step=()=>{const pv=sp[i];i=(i+1)%al.length;const cu=sp[i],ef=b.ae||'fade',a=cu.children[0],g=cu.children[1],tx=al[i];
+     pv.style.opacity=0;
+     if(ef==='type'){cu.style.opacity=1;a.textContent='';g.textContent=tx;g.style.visibility='hidden';let k=0;const id=setInterval(()=>{k++;a.textContent=tx.slice(0,k);g.textContent=tx.slice(k);if(k>=tx.length)clearInterval(id)},50);TM.push(id)}
+     else{a.textContent=tx;g.textContent='';if(ef==='slide'){pv.style.transform='translateY(10px)';cu.style.transition='none';cu.style.transform='translateY(-10px)';void cu.offsetWidth;cu.style.transition='opacity .4s,transform .4s'}cu.style.opacity=1;cu.style.transform=''}};
+    TM.push(setInterval(step,Math.max(1,b.ai||3)*1000))}}}}
  const s=n.style;if(b.bg)s.background=b.bg2?'linear-gradient('+(b.ga??135)+'deg,'+b.bg+','+b.bg2+')':b.bg;if(b.fg)s.color=b.fg;if(b.mh)s.minHeight=b.mh+'px';if(b.bh&&b.type!=='shape'&&!HK[b.type]){s.height=b.bh+'px';s.overflow='hidden';const m2=n.querySelector('img,video');if(m2){m2.style.height='100%';m2.style.width='100%';m2.style.objectFit=b.fit||'contain'}}
  {const stops=[b.tg1||b.fg,b.tg2||b.fg2,b.tg3].filter(Boolean);
  if(stops.length>1){const css='linear-gradient('+(b.tga??90)+'deg,'+stops.concat(b.tgan?[stops[0]]:[]).join(',')+')',
-  ap=t=>{t.style.cssText+=';display:inline-block;max-width:100%;background:'+css+(b.tgan?';background-size:200% 100%;animation:tgf 3s linear infinite':'')+';-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent'};
+  ap=t=>{t.style.cssText+=';'+(t._stk?'display:'+(t.tagName==='A'?'inline-grid':'grid')+';':'display:inline-block;')+'max-width:100%;background:'+css+(b.tgan?';background-size:200% 100%;animation:tgf 3s linear infinite':'')+';-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent'};
   n.querySelectorAll('h1,h2,h3,p,b,small,.cd,.lnk').forEach(ap);
-  if(!b.alt)n.querySelectorAll('.btn').forEach(a=>{const sp=el('span',a.textContent);a.textContent='';a.append(sp);ap(sp)})}}if(b.ff)s.fontFamily=FF[b.ff];if(b.fs)s.fontSize=b.fs+'px';if(b.al&&b.type!=='shape')s.textAlign=b.al;
+  if(!b.alt)n.querySelectorAll('.btn').forEach(a=>{const sp=el('span',a.textContent);a.textContent='';a.append(sp);ap(sp)})}}if(b.wr){const ws={nw:'nowrap',dots:'nowrap',keep:'pre-wrap'}[b.wr];n.querySelectorAll('h1,h2,h3,p,b,a,small,.cd,.lnk,.btn span').forEach(t=>{if(ws)t.style.whiteSpace=ws;if(b.wr==='dots'){t.style.overflow='hidden';t.style.textOverflow='ellipsis';t.style.maxWidth='100%';if(!t.style.display||t.style.display==='inline')t.style.display='block'}if(b.wr==='bal')t.style.textWrap='balance'})}
+ if(b.ff)s.fontFamily=FF[b.ff];if(b.fs)s.fontSize=b.fs+'px';if(b.al&&b.type!=='shape')s.textAlign=b.al;
  let ty=null;
- if(b.an==='ty'&&!edit){const tt=n.querySelector('h1,h2,h3,p,a');if(tt){const full=tt.textContent;tt.textContent='';ty=()=>{let k=0;const id=setInterval(()=>{tt.textContent=full.slice(0,++k);if(k>=full.length)clearInterval(id)},60);TM.push(id)}}}
+ if(b.an==='ty'&&!edit){const tt=n.querySelector('h1,h2,h3,p,a');if(tt){const full=tt.textContent;tt.textContent='';const sa=el('span'),sg=el('span');sg.style.visibility='hidden';sg.textContent=full;tt.append(sa,sg);ty=()=>{let k=0;const id=setInterval(()=>{k++;sa.textContent=full.slice(0,k);sg.textContent=full.slice(k);if(k>=full.length)clearInterval(id)},60);TM.push(id)}}}
  if(b.an&&b.an!=='ty'){n.classList.add('an-'+b.an);if(EIN.includes(b.an))n.classList.add('ein')}
  if(b.ad>0)n.style.animationDuration=b.ad+'s';if(b.adl>0)n.style.animationDelay=b.adl+'s';
  n._go=()=>{n.classList.add('go');if(ty){const f=ty;ty=null;f()}};
@@ -607,7 +676,7 @@ function addbar(pg){const d=el('div');d.className='add';const s=el('select');for
 function render(){TM.forEach(clearInterval);TM=[];if(OBS)OBS.disconnect();document.title=S.name;document.documentElement.style.setProperty('--accent',(S.pages[cur]||{}).ac||S.accent);
  const bs=document.body.style;const pc0=S.pages[cur]||{},bgc=pc0.bg||S.bg,bg2c=pc0.bg?pc0.bg2:S.bg2,bg3c=pc0.bg?pc0.bg3:'',anim=!!(pc0.bg&&pc0.bga),stp=[bgc,bg2c,bg3c].filter(Boolean);
 bs.background=stp.length>1?'linear-gradient('+((pc0.bg?pc0.ga:S.ga)??180)+'deg,'+stp.concat(anim?[stp[0]]:[]).join(',')+')'+(anim?'':' fixed'):(bgc||'');
-bs.backgroundSize=anim?'300% 300%':'';bs.animation=anim?'bgm 14s ease infinite':'';bs.color=pc0.fg||S.fg||'';document.body.classList.toggle('edit',edit);
+bs.backgroundSize=anim?'300% 300%':'';bs.animation=anim?'bgm 14s ease infinite':'';bs.color=pc0.fg||S.fg||'';document.body.classList.toggle('edit',edit);if(DRAFT&&!document.querySelector('#draftTag')){const dt=el('div','📝 Brouillon non publié : visible seulement chez vous');dt.id='draftTag';dt.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom,0px));background:#000c;color:#fff;padding:5px 12px;border-radius:99px;font-size:.75rem;z-index:40;pointer-events:none;white-space:nowrap';document.body.append(dt)}document.body.classList.toggle('calm',edit&&!PREV);
  const nav=$('#nav');nav.innerHTML='';const br=el('b',S.name);br.onclick=secretTap;nav.append(br);const ul=el('div');
  const bg=el('button','☰');bg.className='burger';bg.title='Menu';bg.onclick=()=>document.body.classList.toggle('mo');nav.append(bg);
  if(S.nbtn!==false){const g=el('div');g.style.cssText='margin-left:auto;display:flex;gap:4px';const nb=(t,ti,f)=>{const x=el('button',t);x.className='nb';x.title=ti;x.onclick=f;g.append(x)};nb('🔗','Partager',shareSite);nb('🔄','Actualiser',()=>location.reload());nav.append(g)}
@@ -874,6 +943,7 @@ function allEmoji(){if(EALL)return EALL;EALL=[];try{const seen=new Set(EMO.map(l
  const miss=sig(String.fromCodePoint(0x10FFFE));
  RNG.forEach(([a,b,kw])=>{const k2=nz(kw);for(let c=a;c<=b;c++){const g=String.fromCodePoint(c);if(seen.has(g))continue;if(sig(g+'\uFE0F')!==miss)EALL.push([g+'\uFE0F',k2,kw])}})}catch(e){}return EALL}
 TPL.push(['📜 Règlement défilant','reglement regles case defilant texte long scroll',()=>[nbk('scrollbox',{title:'Règlement',text:'1. Respect de tous les joueurs\n2. Pas de triche\n3. Suivre les consignes du staff\n4. Pas de spam\n5. Amusez-vous !'})]]);
+TPL.push(['💬 Formulaire → Discord','formulaire discord webhook candidature contact message',()=>[nbk('webhook',{})]]);
 function catalogue(){panel('📚 Catalogue',p=>{
  const STOP=['logo','logos','icone','icones','image','images','photo','photos','modele','modeles','emoji','dessin','degrade','degrades','forme','formes','titre','titres'];
  const E=EMO.map(l=>{const i=l.indexOf(' ');return[l.slice(0,i),nz(l.slice(i+1)),l.slice(i+1)]}).concat(allEmoji());
@@ -947,6 +1017,8 @@ function settings(){panel('Réglages du site',p=>{
  field(p,S,'nfPos','Position','sel',[['top','En haut'],['bottom','En bas']]);field(p,S,'nfAn','Animation','sel',[['sl','Glisse'],['fi','Fondu'],['zi','Zoom'],['bi','Rebond']]);
  field(p,S,'nfDl','Délai après la fin du chargement (secondes)','num');field(p,S,'nfAu','Se ferme seule après (secondes, 0 = reste)','num');field(p,S,'nfOnce','Ne plus l’afficher après fermeture (par visiteur)','check');field(p,S,'nfBg','Couleur de fond','color');field(p,S,'nfFg','Couleur du texte','color');
  const pn=el('button','Aperçu de la notification');pn.className='ab g';pn.style.marginTop='12px';pn.onclick=()=>{$('#panel').hidden=true;showNotif(true)};p.append(pn);
+ p.append(el('h4','🚪 Écran d’entrée (compteur de visites)'));field(p,S,'entOn','Afficher un bouton à cliquer pour accéder au site','check');field(p,S,'entT','Titre');field(p,S,'entB','Texte du bouton');field(p,S,'entHook','Webhook Discord (visible dans le code : salon réservé)');field(p,S,'entMsg','Message envoyé ({date} et {heure} possibles)','area');
+ const pe=el('button','Aperçu et test d’envoi');pe.className='ab g';pe.style.marginTop='10px';pe.onclick=()=>{$('#panel').hidden=true;entry(true)};p.append(pe);
  p.append(el('h4','Écran de chargement'));field(p,S.loader,'on','Activer','check');field(p,S.loader,'text','Texte');field(p,S.loader,'ms','Durée (ms)','num');field(p,S.loader,'bg','Couleur de fond du chargement','color');field(p,S.loader,'bg2','Dégradé : 2e couleur','color');field(p,S.loader,'ga','Angle du dégradé (°)','range',[0,360,15,135]);field(p,S.loader,'img','Image de fond : lien ou fichier','file','image/*');field(p,S.loader,'fg','Couleur du texte du chargement','color');field(p,S.loader,'sp','Couleur du cercle','color');
  const pv=el('button','Aperçu');pv.className='ab g';pv.style.marginTop='10px';pv.onclick=()=>{p.parentElement.hidden=true;runLoader(true)};p.append(pv);
  p.append(el('h4','🔒 Code secret de l’éditeur'));
@@ -965,7 +1037,8 @@ function settings(){panel('Réglages du site',p=>{
  const sy=el('small','Le passkey se synchronise tout seul entre vos appareils Apple (même compte Apple, trousseau iCloud activé). Votre visage reste dans chaque téléphone, il n’est jamais envoyé.');sy.style.cssText='display:block;margin-top:8px;opacity:.7';p.append(sy);
  const qe=el('button','Masquer l’éditeur sur cet appareil');qe.className='ab g';qe.style.cssText='display:block;margin-top:14px';
  qe.onclick=()=>{try{localStorage.removeItem('novalis-edit')}catch(e){}CAN=false;edit=false;$('#panel').hidden=true;render();toast('Éditeur masqué : touchez 5 fois le titre pour le rouvrir')};p.append(qe);
- const rs=el('button','Tout réinitialiser');rs.className='ab g';rs.style.cssText='display:block;margin-top:18px';twice(rs,'rs',()=>{S=clone(seed);cur=0;save();render();$('#panel').hidden=true});p.append(rs)})}
+ const rs=el('button','Tout réinitialiser');rs.className='ab g';rs.style.cssText='display:block;margin-top:18px';twice(rs,'rs',()=>{S=clone(seed);cur=0;save();render();$('#panel').hidden=true});p.append(rs);
+ if(DRAFT){const dd=el('button','🗑 Abandonner mes modifications non publiées');dd.className='ab g';dd.style.cssText='display:block;margin-top:10px';twice(dd,'dd',()=>{try{localStorage.removeItem(K)}catch(e){}location.reload()});p.append(dd)}})}
 function runLoader(force){const ld=$('#loader');if(!S.loader.on&&!force){ld.classList.add('gone');return}$('#lt').textContent=S.loader.text;
  {const bg=S.loader.bg||S.bg,m=/^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(bg||''),lum=m?(0.299*parseInt(m[1],16)+0.587*parseInt(m[2],16)+0.114*parseInt(m[3],16))/255:null;
   ld.style.background=safeM(S.loader.img)?'center/cover no-repeat url("'+safeM(S.loader.img).replace(/"/g,'%22')+'")':S.loader.bg?(S.loader.bg2?'linear-gradient('+(S.loader.ga??135)+'deg,'+S.loader.bg+','+S.loader.bg2+')':S.loader.bg):(S.bg?(S.bg2?'linear-gradient('+(S.ga??180)+'deg,'+S.bg+','+S.bg2+')':S.bg):'');
@@ -981,20 +1054,20 @@ function code(){const html=source();
  panel('Code du site',p=>{p.append(el('p','Copiez ce code dans un fichier index.html puis hébergez-le (Netlify, GitHub Pages…) avec votre domaine. Hors de Claude, le site s’affiche sans éditeur.'));
  const t=el('textarea');t.readOnly=true;t.value=html;p.append(t);const c=el('button','Copier le code');c.className='ab';c.style.marginTop='10px';
  c.onclick=()=>{t.select();try{navigator.clipboard.writeText(html).then(()=>toast('Code copié'),()=>toast('Sélectionné : copiez-le'))}catch(e){toast('Sélectionné : copiez-le')}};p.append(c)})}
-async function publish(){if(!ART){toast('Publication indisponible');return}
+async function publish(){if(!ART){await publishGH();return}
  const was=edit;S.v=(seed.v||0)+1;edit=false;render();$('#panel').hidden=true;$('#panel').innerHTML='';
  const html=source();toast('Mise à jour en cours…');
  try{await ART.publish(html)}catch(e){S.v=seed.v;edit=was;render();const c=e&&e.code;toast(c==='conflict'?'Quelqu’un a déjà publié : rechargez la page':(c==='not_writer'||c==='not_granted')?'Vous n’avez pas le droit de publier':'Échec de la mise à jour')}}
 const bar=$('#bar');
 {const sl2=el('select');for(const k in TL)sl2.append(new Option(TL[k],k));sl2.style.cssText='width:auto;max-width:150px';const ad=el('button','＋ Ajouter');ad.className='ab';
  ad.onclick=()=>{const nb={id:uid(),type:sl2.value,...clone(NEW[sl2.value])};S.pages[cur].blocks.push(nb);sel=nb.id;save();render();editBlock(nb);setTimeout(()=>{const x=document.querySelector('.b.sel');if(x&&x.scrollIntoView)x.scrollIntoView({block:'center'})},60)};bar.append(sl2,ad)}
-[['↶',()=>undo(-1)],['↷',()=>undo(1)],['📚 Catalogue',catalogue]].forEach(([t,f])=>{const x=el('button',t);x.className='ab g';x.onclick=f;bar.append(x)});
-[['🚀 Mettre à jour',publish],['🚀 GitHub',publishGH],['⚙ Réglages',settings],['📄 Pages',pages],['⏸ Pause',()=>{S.paused=!S.paused;save();render();toast(S.paused?'Pause activée : touchez Mettre à jour':'Pause retirée : touchez Mettre à jour')}],['</> Code',code],['✓ Terminer',()=>{const y=window.scrollY;edit=false;$('#panel').hidden=true;render();scrollTo(0,y)}]].forEach(([t,f])=>{const b=el('button',t);b.className='ab'+(t[0]==='🚀'?'':' g');b.onclick=f;bar.append(b)});
+[['↶',()=>undo(-1)],['↷',()=>undo(1)],['📚 Catalogue',catalogue],['🎬 Animations : arrêtées',ev=>{PREV=!PREV;ev.currentTarget.textContent='🎬 Animations : '+(PREV?'jouées':'arrêtées');render()}]].forEach(([t,f])=>{const x=el('button',t);x.className='ab g';x.onclick=f;bar.append(x)});
+[['🚀 Mettre à jour',publish],['🚀 GitHub',publishGH],['⚙ Réglages',settings],['📄 Pages',pages],['⏸ Pause',()=>{S.paused=!S.paused;save();render();toast(S.paused?'Pause activée : touchez 🚀 Mettre à jour':'Pause retirée : touchez 🚀 Mettre à jour')}],['</> Code',code],['✓ Terminer',()=>{const y=window.scrollY;edit=false;$('#panel').hidden=true;render();scrollTo(0,y)}]].forEach(([t,f])=>{const b=el('button',t);b.className='ab'+(t[0]==='🚀'?'':' g');b.onclick=f;bar.append(b)});
 $('#fab').onclick=()=>{edit=true;try{snap(JSON.stringify(S))}catch(e){}render()};
-render();runLoader();
+render();runLoader();entry();
 setTimeout(()=>showNotif(),(S.loader.on?Math.max(300,S.loader.ms)+500:0)+(S.nfDl||0)*1000);
 (async()=>{try{if(typeof claude==='undefined')return;const[u,a]=await Promise.all([claude.use('user'),claude.use('artifact')]);
- if(!u||!a||!(await u.canEdit()))return;ART=a;CAN=true;
+ if(!u||!a||!(await u.canEdit()))return;ART=a;CAN=true;if($('#entry'))$('#entry').remove();
  try{const r=JSON.parse(localStorage.getItem(K));if(r&&r.v===seed.v){if(S.pks)r.pks=S.pks;S=r}}catch(e){}try{snap(JSON.stringify(S))}catch(e){}render()}catch(e){}})();
 </script>
 
